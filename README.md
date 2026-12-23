@@ -8,9 +8,9 @@
 
 Use up to four phones to measure movement. Open Wireless Sensor on a computer to compare their acceleration, tilt and rotation, or reopen a saved recording without connecting a phone.
 
-[Open Wireless Sensor](https://ttomohisa.github.io/htmlapps-wireless-sensor/) · [Changes in v1.0.4](CHANGELOG.md#104---2026-12-23)
+[Open Wireless Sensor](https://ttomohisa.github.io/htmlapps-wireless-sensor/) · [Changes in v1.1.0](CHANGELOG.md#110---2026-12-23)
 
-[![Measurement results for two simulated sensors](assets/screenshot-en.png)](assets/screenshot-en.png)
+[![Low- and high-speed vibration intervals for two simulated sensors](assets/screenshot-en.png)](assets/screenshot-en.png)
 
 The screenshot shows a saved session with synthetic data, not a live measurement. [Phone start screen](assets/screenshot-mobile-en.png)
 
@@ -60,6 +60,14 @@ Python, Node.js, and a local web server are not required. The builder uses Windo
 8. Stop recording to open **Measurement results**, including per-sensor vibration metrics, impact timing, event-centered waveforms, markers, and whole-recording FFT.
 9. Save **CSV**, a reloadable **session JSON**, or a self-contained **HTML report**.
 10. Use **Open a saved recording** to reload a saved Wireless Sensor session later and rebuild its analysis without reconnecting the phones.
+
+### Compare vibration between markers
+
+For a fan test, add four markers while recording: *Low start*, *Low end*, *High start*, *High end*. Leave the speed change between *Low end* and *High start* so handling the fan doesn’t dominate the readings.
+
+After stopping, open **Compare vibration between markers** in the results. Choose the start and end of the low interval and add it, then do the same for the high interval. Read each sensor’s **RMS** (typical vibration level), **peak** and number of usable samples. RMS and peak are in m/s². The start sample counts; the end does not. The app does not fill gaps: a dash means no usable value, not zero vibration. Unequal sampling rates or long gaps can affect comparisons.
+
+You can also use markers from a saved session. The comparison table is not included in CSV, session JSON or the HTML report. Save the session JSON to keep the original samples and markers; after reopening it, choose the intervals again. [See the comparison on a phone](assets/screenshot-interval-mobile-en.png)
 
 ### Sensor: phone
 

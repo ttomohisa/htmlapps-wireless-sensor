@@ -20,6 +20,13 @@
 9. With camera access still pending, stop scanning or switch to manual entry. Grant access afterward; the old preview must not restart. Check fullscreen QR in portrait and landscape with keyboard navigation and Escape.
 10. Confirm browser developer tools show no runtime fetch/XHR/WebSocket/API request. These file and UI checks do not establish live same-LAN measurement.
 
+## Marker interval comparison
+
+1. Use one synthetic session with at least four timed markers. Within one interval, use known vibration magnitudes 3 and 4 m/s²; put a much larger sample exactly at the end. Expect N=2, RMS ≈3.54 m/s² and peak 4 m/s². The end sample belongs to the next interval, if selected.
+2. Compare a second, disjoint interval. Try equal and reversed endpoints, an identical comparison, an overlapping section and a sensor with missing values. An empty sensor section must show no RMS or peak rather than 0 m/s². A genuinely stationary sensor with valid zeros must show zero and the correct sample count.
+3. Check a session with no markers and one with fewer than two distinct valid times. Both must still open and export normally, without inventing an interval.
+4. Switch languages at 320px and desktop width. Reopen the same session and import another: stored marker notes and samples remain, but comparisons from the previous analysis must not carry over. Repeat with both standalone variants, offline.
+
 ## Same-LAN P2P
 
 Use two devices on the same Wi-Fi / LAN.

@@ -6,7 +6,7 @@
 - **One-sentence purpose:** Turn up to four smartphones into wireless motion sensors and stream synchronized acceleration, rotation, and orientation directly to a receiver browser using WebRTC.
 - **Primary users:** People doing quick motion experiments, prototyping, education, hobby measurement, or browser API exploration without installing an app.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
-- **Version:** 1.0.4
+- **Version:** 1.1.0
 
 ## 2. Product principles
 
@@ -135,6 +135,13 @@ These are throttling targets, not promises of exact sensor sampling rates. The r
 - CSV uses UTF-8 with BOM for spreadsheet compatibility.
 - Clock synchronization is best-effort browser timing, not scientific PTP/GNSS-grade synchronization.
 
+### 8.1 Vibration comparison by marker interval
+
+- Compare two or more periods within the **same** stopped or reopened recording. Each interval is defined by two existing markers. It may overlap another interval; adding the identical range twice, equal or reversed endpoints, or comparing without two distinct valid marker times must not produce misleading numbers.
+- Membership uses the same receiver elapsed-time axis as post-analysis: include a sample at the start marker; exclude a sample at the end. For an imported sample use its finite saved synchronized elapsed time first. Otherwise apply the available final clock model; fall back to the synchronized elapsed value or receiver elapsed time when uncalibrated. Skip samples without a finite elapsed time.
+- A usable sample has a finite, non-negative vibration magnitude, preferably its saved vibration; otherwise use the Euclidean norm of its three acceleration components or, if only gravity-included acceleration is available, the absolute difference between its norm and 9.80665 m/s². For each sensor and range, show N (the count of usable samples), peak (the maximum magnitude) and RMS (square root of the arithmetic mean of squared magnitudes), both in m/s². Do not resample, weight by time, pad packet losses or treat missing components as zero. For N=0 show no RMS/peak, not zero motion.
+- Keep comparisons local to the current analysis. Do not change raw samples, markers, v4–v8 import compatibility, v8 session output or the CSV schema. Changing language preserves the current comparison; changing sessions clears it. Comparisons between separate recordings are not part of this feature.
+
 ## 9. Experiment presets
 
 - Receiver UI provides eight presets: Impact propagation, Vibration comparison, Tilt comparison, Rotation comparison, Car / bicycle, Elevator, Washer / motor, and Free measurement.
@@ -237,7 +244,7 @@ Current stable Chromium, Firefox, and Safari are the intended baseline, but sens
 ## 17. Acceptance criteria
 
 - Repository follows the Browser Kitty single-HTML template structure.
-- `app.config.json` version is `1.0.4`.
+- `app.config.json` version is `1.1.0`.
 - `dependencies.json` pins QR generation to an exact version and records license/homepage.
 - `scripts/check-repository.ps1` passes on the supported Windows build environment.
 - `build-standalone.ps1` produces readable and self-extracting HTML.

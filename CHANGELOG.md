@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.4 - 2026-12-23
+## 1.1.0 - 2026-12-23
 
+- Compare marked intervals within one recording. For each sensor, compare RMS and peak vibration (m/s²) and valid sample count for, e.g., low and high speed. The intervals use the existing markers; no raw data or export format changes.
 - Put computer measurement and phone sensing first on the start screen; opening a saved session stays separate and does not require a phone.
 - Align the bilingual header, Help and desktop footer with Browser Kitty. Version, MIT license and build UTC are in Help; phones keep the same measurement and file actions without the desktop footer or privacy badge.
 - Release an obsolete camera stream if the user stops scanning or switches to manual handoff before access is granted. Ignore late QR results; fullscreen QR keeps keyboard focus and fits short landscape screens.

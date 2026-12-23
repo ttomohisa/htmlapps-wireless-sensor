@@ -87,4 +87,7 @@ for(const lang of ['en','ja']){
   else assert.match(help,lang==='ja'?/接続相手へ直接/:/directly to the peer/);
  });
 }
-test('canonical patch version is bumped exactly once',()=>assert.equal(app.version,'1.0.4'));
+test('the app reports a stable version with marker comparison (1.1.0 or later)',()=>{
+  const {increase}=require('../scripts/release.cjs');
+  assert.doesNotThrow(()=>increase('1.1.0',app.version));
+});

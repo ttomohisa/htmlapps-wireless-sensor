@@ -240,7 +240,7 @@
     .recorded-fft-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
     .recorded-fft-card { min-width:0; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
     .recorded-fft-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px; }
-    .recorded-fft-card-head strong { display:flex; align-items:center; gap:6px; font-size:12px; }
+    .recorded-fft-card-head strong { min-width:0; overflow-wrap:anywhere; display:flex; align-items:center; gap:6px; font-size:12px; }
     .recorded-fft-values { display:flex; flex-wrap:wrap; gap:6px 12px; margin-bottom:5px; color:var(--muted); font-size:9px; }
     .recorded-fft-values b { color:var(--text); font-size:11px; font-variant-numeric:tabular-nums; }
     .recorded-fft-wrap { height:145px; }
@@ -514,6 +514,34 @@
       .step-num { flex-basis:19px; height:19px; }
       .qr-wrap { padding:10px; }
       .dialog-header { padding:6px 10px 6px 16px; }
+    }
+    .interval-comparison { min-width:0; }
+    .interval-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; align-items:end; gap:10px; max-width:900px; }
+    .interval-form label { font-size:12px; font-weight:650; color:var(--text); }
+    .interval-form select { min-width:0; min-height:44px; text-overflow:ellipsis; }
+    .interval-form button { min-height:44px; }
+    .interval-hint,.interval-method { color:var(--muted); font-size:12px; line-height:1.6; margin:8px 0 0; }
+    .interval-hint:empty,.interval-ranges:empty,.interval-results:empty { display:none; }
+    .interval-ranges { padding:0; margin:10px 0 0; list-style:none; }
+    .interval-ranges li { display:grid; grid-template-columns:max-content minmax(0,1fr) auto; align-items:baseline; gap:4px 12px; padding:5px 0; border-bottom:1px solid var(--line); font-size:13px; }
+    .interval-ranges strong { color:var(--accent); font-weight:650; }
+    .interval-ranges span,.interval-table caption { overflow-wrap:anywhere; }
+    .interval-remove { padding:6px 2px; min-height:36px; border:0; background:transparent; color:var(--muted); font-size:12px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+    .interval-remove:hover { color:var(--text); }
+    .interval-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:8px 24px; margin-top:12px; }
+    .interval-table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+    .interval-table caption { padding:5px 0; text-align:left; font-size:14px; font-weight:650; }
+    .interval-table caption small { font-size:11px; color:var(--muted); font-weight:400; }
+    .interval-table th,.interval-table td { text-align:right; padding:7px 3px; border-bottom:1px solid var(--line); }
+    .interval-table th { font-weight:600; }
+    .interval-table thead th { font-size:12px; color:var(--muted); }
+    .interval-table th:first-child { text-align:left; padding-left:0; }
+    @media (max-width:640px) {
+      .interval-form { grid-template-columns:minmax(0,1fr); }
+      .interval-form button { justify-self:start; }
+      .interval-results { grid-template-columns:minmax(0,1fr); }
+      .interval-ranges li { column-gap:8px; }
+      .interval-remove { min-height:44px; }
     }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
   </style>
@@ -820,6 +848,21 @@
           <div class="recorded-sensor-grid" id="analysisSensorGrid"></div>
         </div>
 
+        <section class="post-analysis-section interval-comparison" id="markerComparison" aria-labelledby="intervalTitle">
+          <div class="post-analysis-section-head"><div><h3 id="intervalTitle" data-i18n="intervalTitle">マーカー区間の振動比較</h3>
+            <p data-i18n="intervalIntro">開始と終了のマーカーを選び、比べたい区間だけを追加します。</p></div></div>
+          <p class="interval-hint" id="intervalUnavailable" data-i18n="intervalUnavailable">別々の時刻に付けたマーカーが2つ必要です。</p>
+          <div class="interval-form" id="intervalControls" hidden>
+            <div class="field"><label for="intervalStart" data-i18n="intervalStart">開始マーカー</label><select id="intervalStart"></select></div>
+            <div class="field"><label for="intervalEnd" data-i18n="intervalEnd">終了マーカー</label><select id="intervalEnd"></select></div>
+            <button class="button" type="button" id="addIntervalButton" data-i18n="intervalAdd">比較に追加</button>
+          </div>
+          <p class="interval-hint" id="intervalHint" aria-live="polite"></p>
+          <ul class="interval-ranges" id="intervalRanges" aria-label="比較中の区間" data-i18n-aria-label="intervalRanges"></ul>
+          <div id="intervalResults" class="interval-results"></div>
+          <p class="interval-method" id="intervalMethod" hidden data-i18n="intervalMethod">開始時刻を含み、終了時刻は含みません。欠測は補わず、有効なサンプルだけでRMS（実効値）とピークを求めます。</p>
+        </section>
+
         <div class="post-analysis-section">
           <div class="post-analysis-section-head"><div><h3 data-i18n="analysisEventsTitle">衝撃イベント</h3><p data-i18n="analysisEventsBody">イベントを選ぶと、端末ごとの到達時間差とイベント前後の波形を拡大表示します。</p></div></div>
           <div class="post-event-layout">
@@ -1003,6 +1046,7 @@
 
       const translations={
         ja:{
+          intervalTitle:'マーカー区間の振動比較',intervalIntro:'開始と終了のマーカーを選び、比べたい区間だけを追加します。',intervalUnavailable:'別々の時刻に付けたマーカーが2つ必要です。',intervalStart:'開始マーカー',intervalEnd:'終了マーカー',intervalAdd:'比較に追加',intervalRanges:'比較中の区間',intervalNumber:'区間 {n}',intervalName:'区間',intervalCount:'有効数',intervalPeak:'ピーク',intervalRemove:'外す',intervalRemoveLabel:'区間 {n} を比較から外す',intervalInvalid:'開始より後のマーカーを終了に選んでください。',intervalDuplicate:'この区間は比較に追加済みです。',intervalMethod:'開始時刻を含み、終了時刻は含みません。欠測は補わず、有効なサンプルだけでRMS（実効値）とピークを求めます。',intervalMarker:'マーカー {n}',intervalMagnitude:'振動の大きさ',
           helpLoadedSession:'新しい記録を開始すると、読み込んだセッションは置き換わります。',
           helpTitle:'使い方と注意事項',close:'閉じる',localBadge:'計測データのサーバー送信なし',networkLead:'パソコンとスマホを同じWi-Fiにつないでください。',networkDetailsTitle:'接続についての注意',checkConnectionTitle:'接続できない場合の確認',checkNetwork:'同じWi-Fi、VPN、ゲストWi-Fi、端末間通信の制限を確認してください。',checkNearby:'Android 17のChromeでは、スマホの「設定 → アプリ → Chrome → 権限 → 付近のデバイス」を確認し、必要に応じて許可してください。機種によって表示は異なります。',connectionTechnicalDetails:'接続診断の詳細',helpNearbyPermission:'Android 17のChromeで接続できない場合は、Chromeの「付近のデバイス」権限も確認してください。すべての端末で必要とは限りません。',
           roleTitle:'どちらの端末で使いますか？',roleBody:'スマホの動きや傾きをパソコンで見ながら記録できます。最大4台まで接続できます。',receiverRoleTitle:'パソコンで測定する',receiverRoleBody:'スマホをつないでグラフと記録を見る',sensorRoleTitle:'スマホをセンサーにする',sensorRoleBody:'この端末の動きや傾きを送る',
@@ -1014,6 +1058,7 @@
           creatingOffer:'接続情報を作成中…',offerReady:'スマホへ接続情報を渡してください',creatingAnswer:'返答を作成中…',answerApplied:'返答を読み込みました。接続を待っています…',connectionFailed:'接続できませんでした',connectionClosed:'接続が終了しました',sensorAdded:'センサーを追加しました',selectedSensorDisconnected:'選択中のセンサーを切断しました',allSensorsDisconnected:'すべてのセンサーを切断しました',copied:'コピーしました',copyFailed:'コピーできませんでした',qrUnavailableFile:'この環境でカメラQRを使えない場合は、接続コードを手動で渡してください。',qrFailed:'QRコードを作れませんでした。接続コードを使用してください。',invalidSignal:'接続コードを読み込めません。コード全体をコピーしているか確認してください。',sensorUnsupported:'このブラウザーではモーションセンサーを取得できません。',sensorPermissionDenied:'センサーの利用が許可されませんでした。',saved:'保存しました',zeroed:'現在の姿勢を0にしました',scanUnsupported:'このブラウザーではQRカメラ読み取りを利用できません。',scanCameraFailed:'カメラを開始できませんでした',scanFound:'返答QRを読み取りました',scanOfferFound:'PCの接続QRを読み取りました',scanChunkProgress:'返答QR {read}/{total} を読み取りました',scanOfferChunkProgress:'PCのQR {read}/{total} を読み取りました',scanResolutionLabel:'カメラ {width}×{height}',candidateNone:'LAN接続に必要なICE候補が0件です。この端末・ブラウザーでは完全サーバーレス接続ができない可能性があります。',candidateReady:'LAN接続候補 {count}件を取得しました。返答の受け渡し中にタイムアウトすることはありません。',candidateRemoteNone:'相手側のLAN接続候補が0件です。接続できない可能性があります。',candidateRemoteReady:'相手側のLAN接続候補 {count}件を確認しました。',iceGatheringWait:'LAN接続候補を収集中…',iceGatheringTimeout:'ICE候補の収集が完了しませんでした。不完全な接続QRは作らず、この試行を破棄しました。新しい接続QRで再試行してください。',diagnosticGathering:'ICE収集',diagnosticLocal:'ローカル候補',diagnosticRemote:'相手候補',diagnosticIceState:'ICE状態',diagnosticPeerState:'接続状態',diagnosticPair:'候補ペア',diagnosticNoPair:'まだ確立していません',diagnosticPairFailed:'候補は取得できましたが接続経路を確立できませんでした。mDNS名前解決、端末分離、VPN、ファイアウォールを確認してください。',diagnosticNoRemote:'相手側候補がありません。QR/接続コードがICE収集完了後のものか確認してください。',diagnosticNoLocal:'この端末でLAN候補を取得できていません。ブラウザーやネットワーク設定を確認してください。',connectionTrouble:'同じWi-Fiであること、VPNを切っていること、ゲストWi-Fi/端末分離が有効でないこと、Windowsファイアウォール等でブラウザー通信が遮断されていないことを確認してください。',shareFailed:'共有できなかったため、返答コードをコピーしました'
         },
         en:{
+          intervalTitle:'Compare vibration between markers',intervalIntro:'Choose start and end markers, then add the intervals you want to compare.',intervalUnavailable:'Add markers at two different times while recording to compare intervals.',intervalStart:'Start marker',intervalEnd:'End marker',intervalAdd:'Add to comparison',intervalRanges:'Selected intervals',intervalNumber:'Interval {n}',intervalName:'Interval',intervalCount:'Valid n',intervalPeak:'Peak',intervalRemove:'Remove',intervalRemoveLabel:'Remove interval {n} from comparison',intervalInvalid:'Choose an end marker later than the start.',intervalDuplicate:'This interval is already in the comparison.',intervalMethod:'Start times are included; end times are excluded. RMS and peak use only valid samples. Missing readings are not filled in.',intervalMarker:'Marker {n}',intervalMagnitude:'Vibration magnitude',
           helpLoadedSession:'Starting a new recording replaces the loaded session.',
           helpTitle:'How to use & notes',close:'Close',localBadge:'No server upload of sensor data',networkLead:'Connect the computer and phone to the same Wi-Fi.',networkDetailsTitle:'Connection requirements',checkConnectionTitle:'If you cannot connect',checkNetwork:'Check the same Wi-Fi, VPN, guest network and device isolation settings.',checkNearby:'On Chrome with Android 17, check Settings → Apps → Chrome → Permissions → Nearby devices, and allow access if needed. Labels vary by device and browser version.',connectionTechnicalDetails:'Technical connection details',helpNearbyPermission:'If Chrome on Android 17 cannot connect, check the Nearby devices permission. Not all devices require this permission.',
           roleTitle:'Which device are you using?',roleBody:'Watch and record motion and tilt from up to four phones on your computer.',receiverRoleTitle:'Measure on computer',receiverRoleBody:'Connect phones, view graphs and record readings.',sensorRoleTitle:'Use phone as sensor',sensorRoleBody:'Send motion and tilt from this device.',
@@ -1091,6 +1136,8 @@
       let impactEventSeq=0;
       let recordEvents=[];
       let recordMarkers=[];
+      // Analysis selections belong to one in-memory recording, never to the v4–v8 file format.
+      let intervalView=null;
       let markerSeq=0;
       let loadedSessionMeta=null;
       let sensorLayoutSlots={};
@@ -2088,12 +2135,85 @@
         const panel=$('#postAnalysisPanel');if(!panel||!recordSamples.length){if(panel)panel.hidden=true;return;}const analysis=lastPostAnalysis=buildPostAnalysis();panel.hidden=false;
         $('#analysisDuration').textContent=formatDurationMs(analysis.durationMs);$('#analysisSensors').textContent=String(analysis.sensors.length);$('#analysisSamples').textContent=analysis.samples.toLocaleString();$('#analysisImpacts').textContent=String(analysis.groups.length);$('#analysisMaxImpact').textContent=Number.isFinite(analysis.maxImpact)?`${analysis.maxImpact.toFixed(2)} m/s²`:'—';$('#analysisSync').textContent=syncRangeText(analysis);
         const sensorGrid=$('#analysisSensorGrid');sensorGrid.innerHTML=analysis.sensors.length?analysis.sensors.map(item=>`<div class="recorded-sensor-card"><div class="recorded-sensor-card-head"><div class="recorded-sensor-card-title"><span class="sensor-color-dot" style="--sensor-color:${normalizeSensorColor(item.meta.color)}"></span><strong>${escapeHtml(item.meta.name||item.meta.id)}</strong></div><span class="recorded-sensor-card-meta">${item.count.toLocaleString()}</span></div><div class="recorded-sensor-metrics"><div class="recorded-sensor-metric"><span>${escapeHtml(t('analysisMetricVibrationPeak'))}</span><strong>${Number.isFinite(item.vibrationPeak)?item.vibrationPeak.toFixed(2)+' m/s²':'—'}</strong></div><div class="recorded-sensor-metric"><span>${escapeHtml(t('analysisMetricVibrationRms'))}</span><strong>${Number.isFinite(item.vibrationRms)?item.vibrationRms.toFixed(2)+' m/s²':'—'}</strong></div><div class="recorded-sensor-metric"><span>${escapeHtml(t('analysisMetricFrequency'))}</span><strong>${item.fft?.primary?item.fft.primary.freq.toFixed(2)+' Hz':'—'}</strong></div><div class="recorded-sensor-metric"><span>${escapeHtml(t('analysisMetricSync'))}</span><strong>${Number.isFinite(item.meta.clockModel?.uncertaintyMs)?'±'+Math.round(item.meta.clockModel.uncertaintyMs)+' ms':'—'}</strong></div></div></div>`).join(''):`<div class="analysis-empty">${escapeHtml(t('analysisNoSensorData'))}</div>`;
-        renderAnalysisEvents(analysis);renderAnalysisMarkers(analysis);renderAnalysisFrequency(analysis);
+        renderAnalysisEvents(analysis);renderAnalysisMarkers(analysis);renderMarkerComparison();renderAnalysisFrequency(analysis);
       }
       function renderAnalysisMarkers(analysis=lastPostAnalysis||buildPostAnalysis()){
         const root=$('#analysisMarkerList');if(!root)return;
         if(!analysis.markers?.length){root.innerHTML=`<div class="analysis-empty">${escapeHtml(t('analysisMarkersEmpty'))}</div>`;return;}
         root.innerHTML=analysis.markers.map(marker=>`<div class="post-marker-row"><span class="post-marker-time">${escapeHtml(formatDurationPrecise(marker.elapsedMs))}</span><span class="post-marker-note">${escapeHtml(marker.note||'—')}</span></div>`).join('');
+      }
+      // Use array indices to identify markers: old files can contain empty or repeated IDs/notes.
+      function comparisonMarkers(markers){
+        return markers.map((marker,index)=>({index,ms:marker?.elapsedMs,note:String(marker?.note||'')}))
+          .filter(marker=>Number.isFinite(marker.ms)&&marker.ms>=0).sort((a,b)=>a.ms-b.ms||a.index-b.index);
+      }
+      function intervalMarkerName(marker){return marker.note||formatText('intervalMarker',{n:marker.index+1});}
+      function intervalMarkerLabel(marker){return `${formatDurationPrecise(marker.ms)} · ${intervalMarkerName(marker)}`;}
+      function intervalViewForRecording(){
+        if(!intervalView||intervalView.markers!==recordMarkers){
+          const markers=comparisonMarkers(recordMarkers),start=markers[0]||null,end=markers.find(marker=>start&&marker.ms>start.ms)||null;
+          intervalView={markers:recordMarkers,ordered:markers,byIndex:new Map(markers.map(marker=>[String(marker.index),marker])),start:start?String(start.index):'',end:end?String(end.index):'',ranges:[],next:1};
+        }
+        return intervalView;
+      }
+      function intervalProblem(view){
+        const start=view.byIndex.get(view.start),end=view.byIndex.get(view.end);
+        if(!start||!end||start.ms>=end.ms)return 'intervalInvalid';
+        return view.ranges.some(range=>range.start.ms===start.ms&&range.end.ms===end.ms)?'intervalDuplicate':'';
+      }
+      function intervalSensorStats(samples,ids,start,end,timeOf){
+        // One pass for each new range. Scaled sum of squares avoids overflow for large finite readings.
+        const stats=new Map(ids.map(id=>[id,{count:0,peak:0,squares:0,rms:null}]));
+        for(const sample of samples){
+          const stat=stats.get(sample?.sensorId);if(!stat)continue;
+          const ms=timeOf(sample);if(!Number.isFinite(ms)||ms<start||ms>=end)continue;
+          const value=Number.isFinite(sample.vibration)&&sample.vibration>=0?sample.vibration:vibrationValue(sample);
+          if(!Number.isFinite(value)||value<0)continue;
+          stat.count++;
+          if(value>stat.peak){stat.squares=1+stat.squares*(stat.peak/value)**2;stat.peak=value;}
+          else if(stat.peak)stat.squares+=(value/stat.peak)**2;
+        }
+        for(const stat of stats.values()){if(stat.count)stat.rms=stat.peak*Math.sqrt(Math.min(1,stat.squares/stat.count));else stat.peak=null;delete stat.squares;}
+        return stats;
+      }
+      function intervalMetric(value){
+        if(value===null)return '—';
+        return value!==0&&(Math.abs(value)<.01||Math.abs(value)>=1e6)?value.toExponential(2):value.toFixed(2);
+      }
+      function renderMarkerComparison(){
+        const view=intervalViewForRecording(),available=view.ordered.length>1&&view.ordered[0].ms<view.ordered[view.ordered.length-1].ms;
+        $('#intervalUnavailable').hidden=available;$('#intervalControls').hidden=!available;
+        if(available&&view.selectLanguage!==language){
+          view.selectLanguage=language;
+          const options=view.ordered.map(marker=>`<option value="${marker.index}">${escapeHtml(intervalMarkerLabel(marker))}</option>`).join('');
+          for(const [id,key] of [['intervalStart','start'],['intervalEnd','end']]){const select=$('#'+id);select.innerHTML=options;select.value=view[key];}
+        }
+        const problem=intervalProblem(view);
+        $('#intervalHint').textContent=available&&problem?t(problem):'';
+        $('#addIntervalButton').disabled=!available||Boolean(problem);$('#intervalMethod').hidden=!available;
+        const title=r=>formatText('intervalNumber',{n:r.n});
+        $('#intervalRanges').innerHTML=view.ranges.map(r=>`<li><strong>${escapeHtml(title(r))}</strong><span>${escapeHtml(intervalMarkerLabel(r.start))} → ${escapeHtml(intervalMarkerLabel(r.end))}</span><button type="button" class="interval-remove" data-remove-interval="${r.n}" aria-label="${escapeHtml(formatText('intervalRemoveLabel',{n:r.n}))}">${escapeHtml(t('intervalRemove'))}</button></li>`).join('');
+        const result=$('#intervalResults');
+        if(!view.ranges.length){result.replaceChildren();return;}
+        result.innerHTML=Array.from(recordSessionSensors.values()).map(meta=>{
+          const rows=view.ranges.map(r=>{
+            const stat=r.stats.get(meta.id);
+            return `<tr data-sensor-id="${escapeHtml(meta.id)}" data-interval-number="${r.n}"><th scope="row">${escapeHtml(title(r))}</th><td data-metric="rms">${intervalMetric(stat.rms)}</td><td data-metric="peak">${intervalMetric(stat.peak)}</td><td data-metric="count">${stat.count}</td></tr>`;
+          }).join('');
+          return `<table class="interval-table"><caption>${escapeHtml(meta.name||meta.id)} <small>${escapeHtml(t('intervalMagnitude'))} (m/s²)</small></caption><thead><tr><th scope="col">${escapeHtml(t('intervalName'))}</th><th scope="col">RMS</th><th scope="col">${escapeHtml(t('intervalPeak'))}</th><th scope="col">${escapeHtml(t('intervalCount'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }).join('');
+      }
+      function addComparisonInterval(){
+        const view=intervalViewForRecording();if(intervalProblem(view))return;
+        const start=view.byIndex.get(view.start),end=view.byIndex.get(view.end);
+        view.ranges.push({n:view.next++,start,end,stats:intervalSensorStats(recordSamples,Array.from(recordSessionSensors.keys()),start.ms,end.ms,synchronizedElapsedForRecord)});
+        renderMarkerComparison(); $('#intervalStart').focus({preventScroll:true});
+      }
+      function removeComparisonInterval(number){
+        const view=intervalViewForRecording(),index=view.ranges.findIndex(r=>r.n===number);if(index<0)return;
+        view.ranges.splice(index,1);renderMarkerComparison();
+        const remaining=$('#intervalRanges').querySelectorAll('[data-remove-interval]');
+        (remaining[Math.min(index,remaining.length-1)]||$('#intervalStart')).focus({preventScroll:true});
       }
       function formatDurationPrecise(ms){const value=Math.max(0,Number(ms)||0),min=Math.floor(value/60000),sec=(value-min*60000)/1000;return `${String(min).padStart(2,'0')}:${sec.toFixed(3).padStart(6,'0')}`;}
       function renderAnalysisEvents(analysis=lastPostAnalysis||buildPostAnalysis()){
@@ -2385,6 +2505,9 @@
 
       $('#languageButton').addEventListener('click',()=>{language=language==='ja'?'en':'ja';writeStorage(storageKeys.language,language);applyLanguage();});
       const helpDialog=$('#helpDialog'); $('#helpButton').addEventListener('click',()=>helpDialog.showModal()); $('#closeHelpButton').addEventListener('click',()=>helpDialog.close()); helpDialog.addEventListener('click',event=>{if(event.target!==helpDialog)return;const rect=helpDialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)helpDialog.close();});
+      for(const [id,key] of [['intervalStart','start'],['intervalEnd','end']])$('#'+id).addEventListener('change',event=>{intervalViewForRecording()[key]=event.target.value;renderMarkerComparison();});
+      $('#addIntervalButton').addEventListener('click',addComparisonInterval);
+      $('#intervalRanges').addEventListener('click',event=>{const button=event.target.closest('[data-remove-interval]');if(button)removeComparisonInterval(Number(button.dataset.removeInterval));});
       $('#chooseReceiver').addEventListener('click',beginReceiverPairing); $('#chooseSensor').addEventListener('click',()=>{setRole('sensor');updatePairingCoach('sensor','scan');startScanner('offer');});
       $('#backFromReceiver').addEventListener('click',()=>{if(connectedReceiverPeers().length){cancelPendingReceiverPeer();$('#receiverConnectPanel').hidden=true;$('#backFromReceiver').textContent=t('changeRole');$('#receiverLivePanel').scrollIntoView({behavior:'smooth',block:'start'});}else{resetAllConnections();setRole('');}}); $('#backFromSensor').addEventListener('click',()=>{resetSensorConnection();setRole('');history.replaceState(null,'',location.href.split('#')[0]);});
       $('#createOfferButton').addEventListener('click',createReceiverOffer); $('#copyOfferButton').addEventListener('click',()=>copyText(offerCode)); $('#scanAnswerButton').addEventListener('click',()=>startScanner('answer'));
