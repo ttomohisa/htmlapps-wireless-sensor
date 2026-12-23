@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const removed = [
+  '「閉じる」、Esc、外側のクリックで閉じます。',
+  'Use Close, Esc, or click outside the dialog to close it.',
   "ダイアログを開くと背景のスクロールが止まり、内容だけをスクロールできます。",
   "While a dialog is open, background scrolling stops and its content can scroll. ",
   "読み込んだセッションのセンサー数は、言語を切り替えても変わりません。",

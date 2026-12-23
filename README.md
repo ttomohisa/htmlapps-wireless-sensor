@@ -6,44 +6,19 @@
 
 [日本語版 README](README.ja.md)
 
-Release **v1.0.3**: updated phone pairing and QR scanner guidance. See [CHANGELOG.md](CHANGELOG.md) and the [release notes](.github/releases/v1.0.3.md).
+Use up to four phones to measure movement. Open Wireless Sensor on a computer to compare their acceleration, tilt and rotation, or reopen a saved recording without connecting a phone.
 
-A privacy-focused, single-HTML Browser Kitty tool that connects up to four smartphones as wireless motion sensors, synchronizes them over WebRTC, and keeps complete measurement sessions local. It includes guided experiments, cross-device impact timing, FFT analysis, polished camera-first QR pairing, power/load controls for long sessions, markers, sensor positions, reloadable session files, and standalone HTML reports.
+[Open Wireless Sensor](https://ttomohisa.github.io/htmlapps-wireless-sensor/) · [Changes in v1.0.4](CHANGELOG.md#104---2026-12-23)
 
-## 🚀 Live demo
+[![Measurement results for two simulated sensors](assets/screenshot-en.png)](assets/screenshot-en.png)
 
-### [Open Wireless Sensor on GitHub Pages](https://ttomohisa.github.io/htmlapps-wireless-sensor/)
+The screenshot shows a saved session with synthetic data, not a live measurement. [Phone start screen](assets/screenshot-mobile-en.png)
 
-Open the same page on a PC/tablet and a smartphone. GitHub Pages only delivers the app HTML; the WebRTC connection metadata is exchanged directly by QR code or copy/paste, and sensor measurements are sent peer-to-peer. No signaling, STUN, or TURN server is used.
+## What you can do
 
-In the connection screen, choose **Measure on computer** or **Use phone as sensor**. Scan the computer's QR on the phone, open the computer's reply-QR camera, and only then show the reply QR on the phone. The scan guide stays square, while advanced diagnostics remain collapsed until needed.
-
-**Sensor data is not uploaded to a server.** Opening the website requires downloading its HTML, and the phone and computer communicate directly over WebRTC during measurement. This is not a promise of zero network communication. If Chrome on Android 17 cannot connect, check **Settings → Apps → Chrome → Permissions → Nearby devices** and allow access if required. Labels and requirements vary by device and browser version.
-
-[![Wireless Sensor screenshot](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-wireless-sensor/)
-
-## Features
-
-- **Guided experiment presets** — Choose **Impact propagation / Vibration comparison / Tilt comparison / Rotation comparison / Car or bicycle / Elevator / Washer or motor / Free measurement** to configure the measurement mode, layout, chart window, impact detection, and recommended phone send rate together, with placement and procedure guidance.
-- **Measure up to four phones at once** — The receiver keeps an independent WebRTC peer connection per phone, so one disconnected sensor does not stop the others.
-- **Use a phone as a wireless motion sensor** — Read acceleration, acceleration including gravity, rotation rate, and device orientation from the browser.
-- **Connect without a signaling server** — WebRTC peers are created with `iceServers: []`; offer/answer metadata is handed directly between devices.
-- **Camera-first QR handoff in both directions** — The PC shows segmented offer QR pages and the phone scans them. The phone then waits while the PC reply scanner is opened; only after the PC camera preview is ready does the phone generate its answer. If pre-connection ICE fails, the phone automatically regenerates fresh reply QR pages while the PC camera keeps scanning.
-- **Designed for ordinary cameras** — QR payloads are split into lower-density pages, the phone prefers its rear camera, and desktop scanning falls back to embedded `jsQR` when native QR decoding is unavailable.
-- **Per-device, overlay, and stacked comparison views** — Keep the original selected-sensor detail view, overlay all connected sensors, or stack the same acceleration/vibration/tilt/rotation signal vertically for each phone.
-- **Clock-corrected synchronized recording** — Connection-time and periodic ping/pong bursts estimate each phone’s offset and drift relative to the PC, favoring low-RTT samples. Per-sensor sync uncertainty is shown in the UI.
-- **Measurement modes for common tasks** — Switch between **Motion / Vibration / Tilt / Rotation / Free view**. Vibration mode includes rolling 2-second RMS, peak, and range; rotation mode includes combined rotation metrics.
-- **Impact detection and arrival-time differences** — Detect threshold crossings in gravity-free acceleration, group the same impact across synchronized phones, and show how many milliseconds later it reached each device.
-- **FFT frequency analysis** — Analyze roughly the latest four seconds from the selected phone and show dominant frequency, a secondary peak, and frequency resolution. The axis with the strongest motion is selected automatically.
-- **Post-recording analysis** — After recording stops, automatically summarize duration, sensor count, samples, impacts, maximum shock, sync quality, per-sensor vibration metrics, whole-recording FFT, and event-centered zoomed waveforms.
-- **Markers and notes** — Add timestamped notes such as “Motor ON”, “Brake”, or “Tapped desk” while recording; they appear in analysis, session files, reports, and CSV near the closest sample.
-- **Sensor positioning** — Rename sensors and enter XYZ positions in centimeters. Impact details can then show straight-line distance and an apparent propagation speed between devices.
-- **Reloadable measurement sessions** — Save JSON as a Wireless Sensor session and open v4–v8 session files later without reconnecting phones; analysis and reports are rebuilt locally.
-- **Standalone HTML reports** — Export a single self-contained report with measurement summary, sensor layout, vibration metrics, FFT results, impacts, timing differences, markers, and compact vibration plots.
-- **Polished camera-first pairing** — Choosing the receiver automatically creates an offer QR; choosing the phone-sensor role automatically opens the QR camera. Pairing guidance explains reply transfer, connection checking, transient reconnects, and failures, while detailed diagnostics show ICE gathering, local/remote candidate classes, and candidate-pair status without exposing candidate addresses.
-- **Power/load controls for long sessions** — Power saving / Standard / High precision adjust transmission and phone preview refresh. Screen Wake Lock can be disabled, DataChannel backpressure drops stale samples instead of building a queue, and receiver rendering is throttled while raw recording remains unchanged.
-- Close Help with the close button, Esc, or the backdrop.
-- **Single HTML, bilingual UI** — Required QR libraries are embedded at build time; Japanese and English are included in the same app.
+- **Compare two positions.** Name each phone, place them at different points and compare their waveforms side by side or as an overlay. Enter positions in centimeters if you also need the distance between sensors.
+- **Measure a tap or a vibration.** An impact threshold marks when each phone first detects a shock. For sustained motion, compare RMS vibration and the strongest frequencies. Timing is estimated by the browser, not by a calibrated instrument.
+- **Keep a recording.** Add notes on the shared timeline. Save a session JSON to reopen the analysis, a CSV to work with the samples, or one HTML report to share the results.
 
 ## Quick start
 
@@ -51,14 +26,16 @@ In the connection screen, choose **Measure on computer** or **Use phone as senso
 
 1. Open [Wireless Sensor](https://ttomohisa.github.io/htmlapps-wireless-sensor/) on both devices.
 2. Keep both devices on the same Wi-Fi / LAN.
-3. On the PC or tablet, choose **View measurements on this device**. The connection QR is created automatically.
-4. On the phone, choose **Use this phone as the sensor**. Its QR camera opens automatically; scan the QR pages shown on the PC.
-5. After the phone finishes reading the offer, press **Scan phone reply QR with camera** on the PC first and wait until the PC camera preview is visible.
-6. On the phone, press **PC scanner is ready — create reply QR**, then point the generated reply QR pages at the PC camera. If pre-connection ICE fails, the phone refreshes the reply QR automatically; keep the PC camera open.
+3. On the PC or tablet, choose **Measure on computer**. The connection QR is created automatically.
+4. On the phone, choose **Use phone as sensor**. Its QR camera opens automatically; scan the QR pages shown on the PC.
+5. After the phone finishes reading the offer, press **Scan phone reply QR** on the PC first and wait until the PC camera preview is visible.
+6. On the phone, press **Show reply QR**, then point the generated reply QR pages at the PC camera. If pre-connection ICE fails, the phone refreshes the reply QR automatically; keep the PC camera open.
 7. After the WebRTC connection opens, press **Start sensor** on the phone and grant motion-sensor permission when requested.
 8. To add another phone, press **Add sensor** on the receiver and repeat the same QR pairing flow. Up to four phones can remain connected at once.
 
-No installation or account is required. HTTPS hosting is recommended for phone camera and motion-sensor permissions.
+No installation or account is required. If a camera is unavailable, use the connection-code fields instead. HTTPS is recommended for phone camera and motion access.
+
+To review a session rather than start a measurement, choose **Open a saved recording** on the start screen. Select a Wireless Sensor JSON file (v4–v8). Measurements are not autosaved: save the session before reloading or closing the page.
 
 ### Build a standalone HTML
 
@@ -73,7 +50,7 @@ Python, Node.js, and a local web server are not required. The builder uses Windo
 
 ### Receiver: PC / tablet
 
-1. Choose **View measurements on this device**. The first segmented QR offer is created automatically.
+1. Choose **Measure on computer**. The first segmented QR offer is created automatically.
 2. Pair one to four phones. **Add sensor** immediately starts a new QR pairing flow while existing sensors stay connected.
 3. Open **Sensor positions & layout** to rename devices and optionally enter XYZ positions in centimeters. These positions are stored by sensor slot on the receiver.
 4. Choose an **Experiment preset** or configure the **Measurement mode** and comparison layout manually.
@@ -82,21 +59,21 @@ Python, Node.js, and a local web server are not required. The builder uses Windo
 7. During recording, type a note and press **Add marker now** whenever something meaningful happens.
 8. Stop recording to open **Measurement results**, including per-sensor vibration metrics, impact timing, event-centered waveforms, markers, and whole-recording FFT.
 9. Save **CSV**, a reloadable **session JSON**, or a self-contained **HTML report**.
-10. Use **Open past recording** to reload a saved Wireless Sensor session later and rebuild its analysis without reconnecting the phones.
+10. Use **Open a saved recording** to reload a saved Wireless Sensor session later and rebuild its analysis without reconnecting the phones.
 
 ### Sensor: phone
 
-1. Choose **Use this phone as the sensor**. The QR camera opens automatically.
+1. Choose **Use phone as sensor**. The QR camera opens automatically.
 2. Press **Scan PC QR with camera** only when you want to restart scanning. The rear camera is preferred when available.
 3. Fill the guide with the QR code. Multiple pages are collected automatically in any order.
 4. When all pages are captured, the offer is restored, but the phone does not create an answer or start ICE connectivity checks yet.
-5. On the PC, press **Scan phone reply QR with camera** and wait for the camera preview. Then press **PC scanner is ready — create reply QR** on the phone.
+5. On the PC, press **Scan phone reply QR** and wait for the camera preview. Then press **Show reply QR** on the phone.
 6. Show the generated reply QR pages to the PC camera. If pre-connection ICE fails, the phone automatically regenerates the reply up to three times while the PC camera remains open.
 7. After connecting, press **Start sensor** and allow sensor access.
 8. Choose **Power saving**, **Standard**, or **High precision**. These are transmission throttling targets, not guaranteed hardware sampling rates; Power saving also reduces phone preview refresh.
 9. Toggle **Keep screen awake while measuring** as needed. Turning it off saves battery, but some browsers stop sensor events after the display sleeps.
 
-Copy/paste connection codes remain available as a fallback if either camera cannot scan QR codes.
+If either camera cannot scan the QR, use the connection-code fields instead. No camera is needed for that handoff.
 
 ### Reset a sensor's placement
 
@@ -129,16 +106,11 @@ Session JSON v8 also stores sensor layout, impact events, marker notes, synchron
 
 Unavailable browser/device values are stored as empty CSV fields or `null` in JSON.
 
-## Publish with GitHub Pages
+## Publishing
 
-The repository includes a workflow that builds the embedded standalone HTML and deploys `dist/` to GitHub Pages.
+Open a pull request to `main` with the new version in `app.config.json` and a matching section in [CHANGELOG.md](CHANGELOG.md). The PR does not create a tag or publish a release. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** before merging.
 
-1. Push the repository to GitHub as `htmlapps-wireless-sensor`.
-2. Open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. Push to `main`, or manually run **Deploy standalone app to GitHub Pages** from the Actions tab.
-4. After a successful deployment, the app is available at `https://ttomohisa.github.io/htmlapps-wireless-sensor/`.
-
-Each push to `main` rebuilds the app from pinned dependencies, verifies the generated standalone HTML, and then publishes it. The workflow skips deployment with guidance if GitHub Pages has not been enabled yet.
+The main workflow builds and verifies both standalone files, deploys Pages and uses that same build for the versioned release. A new version gets a tag at the merged commit and four download assets: the readable HTML, self-extracting HTML, ZIP bundle and `SHA256SUMS.txt`. It does not move an existing tag to a later commit. The public app is at [GitHub Pages](https://ttomohisa.github.io/htmlapps-wireless-sensor/).
 
 ## Development and build layout
 
@@ -194,7 +166,7 @@ Wireless Sensor deliberately uses no signaling, STUN, or TURN infrastructure.
 - The generated HTML keeps a Content Security Policy with `connect-src 'none'` for normal runtime network APIs.
 - The QR generator and decoder are embedded; there is no runtime CDN.
 
-The GitHub Pages version still needs the initial HTML request. For a completely disconnected copy, build and open `dist/index.html`; note that browser camera/sensor permissions can be more restrictive for `file://` pages, so manual connection-code transfer may be required.
+The GitHub Pages version still needs the initial HTML request. Open a saved copy of `dist/index.html` to review a session without an internet or local-network connection. Live measurement still needs a working connection between devices (normally the same Wi-Fi/LAN). Some browsers restrict camera or motion access from `file://`; use the manual handoff if only the camera is unavailable, or open the app over HTTPS if motion access is blocked.
 
 ## Limitations
 

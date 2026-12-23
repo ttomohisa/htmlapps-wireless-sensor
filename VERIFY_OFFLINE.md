@@ -10,13 +10,15 @@
 ## Static / offline UI
 
 1. Open `dist/index.html` directly with `file://`.
-2. Confirm the role selector appears with no network access.
-3. Switch Japanese / English.
-4. Open and close the help dialog with button, Escape, and backdrop.
+2. With networking disabled, confirm the device role choices and the separate past-recording file action are available. Test both HTML variants in fresh browser profiles.
+3. Switch Japanese / English and reload. At 320px and a desktop width, check for clipping, horizontal overflow and visible keyboard focus. The header title uses the same size in both languages; only desktop shows the footer and start-screen privacy badge.
+4. Use the header Help button. Expand the last app-information disclosure and compare its version and UTC to `dist/dependency-manifest.json`. Check MIT, keyboard focus, internal scrolling, ×, Escape, and backdrop dismissal.
 5. Choose receiver mode and confirm the segmented offer QR is created automatically.
 6. Confirm offer QR pages can be paged/fullscreened without network access.
 7. Choose sensor mode and confirm the in-app QR camera opens automatically; verify the manual connection-code fallback remains available.
-8. Confirm browser developer tools show no fetch/XHR/WebSocket/API request.
+8. Use **Open a saved recording** to review a v4–v8 JSON offline. Cancel the chooser, try an invalid JSON, and reopen a valid session twice. Verify the samples, sensor count and exports; a reload should not silently restore the measurements.
+9. With camera access still pending, stop scanning or switch to manual entry. Grant access afterward; the old preview must not restart. Check fullscreen QR in portrait and landscape with keyboard navigation and Escape.
+10. Confirm browser developer tools show no runtime fetch/XHR/WebSocket/API request. These file and UI checks do not establish live same-LAN measurement.
 
 ## Same-LAN P2P
 
@@ -26,7 +28,7 @@ Use two devices on the same Wi-Fi / LAN.
 2. On the receiver, choose receiver mode and confirm the offer QR is created automatically.
 3. On the phone, choose sensor mode and scan the PC QR pages with the camera that opens automatically.
 4. Confirm the phone reconstructs and stores the offer but does **not** create an answer or start its PeerConnection yet.
-5. On the receiver, start **Scan phone reply QR with camera** and wait until the camera preview is visible. Then press **Create reply QR** on the phone.
+5. On the receiver, start **Scan phone reply QR** and wait until the camera preview is visible. Then press **Show reply QR** on the phone.
 6. Return the answer by PC-camera scanning of the phone QR pages or by copy/paste fallback. Confirm both sides show ICE gathering as complete before their QR/code is presented, and that diagnostics list at least one local candidate on each device.
 7. While the receiver is still scanning reply pages, simulate/observe a phone-side pre-connection ICE failure. Confirm the phone automatically creates a new PeerConnection/answer QR set, the PC scanner remains open, partial pages from the old QR session are discarded when the new session id appears, and regeneration stops after at most three automatic retries.
 8. Intentionally retry pairing after a failed attempt and confirm the new attempt gets fresh QR data, the previous slot is released, and no stale failure/reconnect message overwrites the new attempt.

@@ -6,7 +6,7 @@
 - **One-sentence purpose:** Turn up to four smartphones into wireless motion sensors and stream synchronized acceleration, rotation, and orientation directly to a receiver browser using WebRTC.
 - **Primary users:** People doing quick motion experiments, prototyping, education, hobby measurement, or browser API exploration without installing an app.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
-- **Version:** 1.0.3
+- **Version:** 1.0.4
 
 ## 2. Product principles
 
@@ -23,7 +23,7 @@
 
 ### Receiver (PC / tablet)
 
-1. Open Wireless Sensor and choose **View measurements on this device**.
+1. Open Wireless Sensor and choose **Measure on computer**.
 2. The receiver creates connection info automatically when this role is selected. **Recreate connection QR** remains available for retry.
 3. The app creates a WebRTC offer using `RTCPeerConnection({ iceServers: [] })`, waits for local ICE gathering, then serializes it into a compact connection code.
 4. Split the offer code into low-density QR pages and cycle them on the PC display. Fullscreen and manual page navigation are available.
@@ -38,7 +38,7 @@
 
 ### Sensor (phone)
 
-1. Open Wireless Sensor and choose **Use this phone as the sensor**.
+1. Open Wireless Sensor and choose **Use phone as sensor**.
 2. Selecting the phone-sensor role automatically starts camera scanning. Scan the receiver's segmented offer QR pages. When all pages are collected, the offer is reconstructed automatically. Manual connection-code paste remains available as a fallback.
 3. After reconstructing the offer, hold it locally without creating a PeerConnection/answer yet. Ask the user to start the receiver's reply-QR scanner first.
 4. When the receiver camera preview is ready, create a fresh PeerConnection, apply the stored offer, generate the answer, and wait for complete ICE gathering before displaying segmented reply QR and copyable reply code.
@@ -153,7 +153,8 @@ These are throttling targets, not promises of exact sensor sampling rates. The r
 - The phone offer scanner prefers the rear camera and collects pages in any order.
 - PC answer scanning uses native `BarcodeDetector` only when QR is supported, with embedded `jsQR` as the offline fallback.
 - QR generation/decoding is available from `file://` as long as camera access is available in the browser context; manual copy/paste remains the fallback.
-- QR failure must never block manual copy/paste signaling.
+- QR failure must never block manual copy/paste signaling. If camera access or a decode completes after Stop, Back or a switch to manual entry, discard that result and release any obsolete stream.
+- Fullscreen QR uses a native modal dialog. Keep focus inside while open, close with Escape, and keep the QR and navigation reachable in landscape.
 
 ## 11. Sensor permissions and wake lock
 
@@ -176,7 +177,7 @@ These are throttling targets, not promises of exact sensor sampling rates. The r
 
 ## 13. Reports, markers, sensor layout, and saved sessions
 
-- HTML reports are fully self-contained and generated from current/inported recording data. They include overview metrics, sensor layout, vibration/FFT summaries, impacts, timing differences, markers, and compact inline SVG plots.
+- HTML reports are fully self-contained and generated from current/imported recording data. They include overview metrics, sensor layout, vibration/FFT summaries, impacts, timing differences, markers, and compact inline SVG plots.
 - Manual markers are timestamped on the receiver shared timeline and are preserved in session JSON; CSV associates a marker with the nearest sample row for spreadsheet use.
 - Each receiver sensor slot can store a custom name and XYZ position in centimeters. These values are copied into recording/session metadata.
 - Blank, missing, null, invalid or non-finite XYZ axes remain unknown (`null`) through edits, local slot persistence, recording, CSV export and v4-v8 session loading. Explicit zero and signed/fractional coordinates remain valid. CSV leaves unknown coordinate cells empty.
@@ -221,8 +222,8 @@ These are throttling targets, not promises of exact sensor sampling rates. The r
 - Status changes are exposed through an `aria-live` region.
 - The help dialog is bilingual and synchronized with behavior.
 - Native modal Help locks scrolling on both page roots and keeps its content independently scrollable. The existing sizing, close button, Esc, and backdrop behavior remain; closed or non-modal dialogs leave page scrolling unlocked.
-- The existing no-signaling/STUN/TURN badge uses a decorative inline SVG shield without broadening the privacy claim.
-- The header language button names the target language with `EN` / `JA`, with its accessible name and tooltip localized to the current UI language. Help and Close also retain localized names/tooltips; the no-signaling/STUN/TURN badge and direct peer-transfer disclosure remain explicit.
+- The desktop start screen uses a shield with the narrow claim “No server upload of sensor data”. On smaller screens the badge is omitted; Help still explains direct peer-to-peer transfer.
+- The header language button names the target language with `EN` / `JA`, with its accessible name and tooltip localized to the current UI language. Help and Close also retain localized names/tooltips; Help explains peer transfer, including the absence of signaling/STUN/TURN servers.
 - Do not add a dark-mode switch.
 
 ## 16. Browser target
@@ -236,7 +237,7 @@ Current stable Chromium, Firefox, and Safari are the intended baseline, but sens
 ## 17. Acceptance criteria
 
 - Repository follows the Browser Kitty single-HTML template structure.
-- `app.config.json` version is `1.0.3`.
+- `app.config.json` version is `1.0.4`.
 - `dependencies.json` pins QR generation to an exact version and records license/homepage.
 - `scripts/check-repository.ps1` passes on the supported Windows build environment.
 - `build-standalone.ps1` produces readable and self-extracting HTML.
@@ -266,27 +267,29 @@ Current stable Chromium, Firefox, and Safari are the intended baseline, but sens
 - `node --test tests/*.test.cjs` passes using only synthetic state; it does not replace browser or physical-device verification.
 - Session JSON format v8 can be reloaded; formats v4-v8 remain accepted for backwards compatibility.
 - Imported recording and analysis counts remain consistent across repeated JA/EN changes, replacement imports, and malformed-file rejection; idle, active, and stopped live recording counts retain their existing behavior.
-- Japanese and English fit at 360px width.
+- After the version bump reaches main, publish a tag at the merged commit and attach the readable HTML, self-extracting HTML, ZIP and checksums made from the Pages build. PR checks only prepare these assets; previously published tags must not be moved.
+- Japanese and English fit at 320px width, keep the same header title typography and allow keyboard access to the role chooser and Help.
 
 ## 18. Known v1.0 limitations
 
 The most important limitation is deliberate: **a fully serverless WebRTC connection cannot rely on signaling, STUN, or TURN infrastructure.** Wireless Sensor therefore prioritizes same-LAN use and transparent failure over universal connectivity.
 
-## Shared mobile footer and Help metadata
+## Shared header, footer and Help
 
-- Hide only the informational page footer at the existing 640px mobile-workflow breakpoint; preserve functional actions and navigation.
-- Keep the existing metadata block, IDs and population intact as the final Help scroll-body item, available on desktop and mobile.
+- The start screen offers two device roles and a separate file action for a saved session. Avoid repeating the role instructions above them.
+- The header contains the app icon and title, a target-language button and Help. Do not show a version in the header. Keep the informational footer on desktop only; do not hide file actions or navigation on phones.
+- The last disclosure in Help on both layouts gives the app version, MIT license, actual build UTC from the embedded manifest, and embedded-library information.
 - Refresh the tracked `wireless-sensor.html` download alias by copying the verified official `dist/index.html` output byte-for-byte; the builder itself remains unchanged.
 - Within Help only, retain the header height and let the body shrink into the remaining bounded dialog height, so final metadata stays reachable. Other dialogs keep their existing layout.
 
 
-## Connection UX and accurate communication claims (unreleased)
+## Connection UX and accurate communication claims
 
 - Match Presentation Remote's role-selection hierarchy and short, step-by-step guidance, while preserving Wireless Sensor's separate receiver peers (up to four phones).
 - The QR scanner overlay must remain a square centered within the visible preview at desktop, portrait-phone and landscape-phone sizes; the video decoder still uses uncropped source video frames.
 - Keep manual QR/copy fallback, ICE collection guards, delayed Answer generation, and the pre-connection Answer renewal mechanism unchanged.
 - Show practical connection troubleshooting for failed/slow states, including conditional Android 17 Chrome Nearby devices permission guidance. Do not imply this permission is universally required.
 - Show raw ICE diagnostics only inside optional details, rather than overwhelming the initial pairing flow.
-- Use the same canonical SVG geometry for the repository favicon, embedded favicon and header brand icon; render a chip-style header version and a shield-with-check privacy badge.
+- Use the same canonical SVG geometry for the repository favicon, embedded favicon and header brand icon; show the shield-with-check privacy badge on the desktop start screen.
 - The short privacy badge must say sensor samples are not uploaded to a server. Do not claim "no Internet communication": website delivery uses the network, and WebRTC transmits samples directly between the paired devices. The connection uses no signaling/STUN/TURN servers and can fail on isolated Wi-Fi networks.
 - Recheck Japanese/English labels, the existing manual fallback, QR scanner geometry, and the connected/disconnected/sensor-start states before publishing.

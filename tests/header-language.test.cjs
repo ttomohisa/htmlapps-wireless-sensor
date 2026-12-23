@@ -36,7 +36,7 @@ function harness(lang){
  const $=selector=>{if(!byId.has(selector))byId.set(selector,element());return byId.get(selector)};
  const $$=selector=>nodes.filter(el=>selector.slice(1,-1) in el.attributes);
  const ctx={APP_CONFIG:app,document:{documentElement:{lang:''}},navigator:{language:lang},$: $, $$,
-  state:{lang,pairing:null},language:lang,role:'',recording:false,storageKeys:{language:`${app.slug}:language`},
+  state:{lang,pairing:null},language:lang,role:'',recording:false,loadedSessionMeta:null,storageKeys:{language:`${app.slug}:language`},
   localStorage:{getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)},
   renderSensorRoster(){},renderSensorLayoutPanel(){},renderRecordMarkers(){},updateSelectedPeerUi(){},renderExperimentPresetUi(){},updateMeasurementModeUi(){},updateDisplayModeUi(){},renderImpactPanel(){},renderPostAnalysis(){},updateSensorResourceUi(){},
   updateUiText(){},refreshLoadedDocumentText(){},renderRemotePresenterView(){},renderConnectionRecoveryUi(){},renderWakeLockUi(){},renderSlideJumpDialog(){}};
@@ -87,4 +87,4 @@ for(const lang of ['en','ja']){
   else assert.match(help,lang==='ja'?/接続相手へ直接/:/directly to the peer/);
  });
 }
-test('canonical patch version is bumped exactly once',()=>assert.equal(app.version,'1.0.3'));
+test('canonical patch version is bumped exactly once',()=>assert.equal(app.version,'1.0.4'));
