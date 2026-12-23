@@ -14,16 +14,40 @@ async function prepareApp(page,width,label){
 async function smoke(page,results,file){
  const fixture=path.resolve(__dirname,'../tests/fixtures/synthetic-wireless-session-v8.json');
  await page.locator('#openSessionInput').setInputFiles(fixture);await page.waitForFunction(()=>!document.querySelector('#saveJsonButton').disabled);
- await page.locator('#languageButton').click();await page.locator('#languageButton').click();
+ await page.locator('#languageButton').click();assert.equal(await page.locator('#recordStatusText').getAttribute('data-i18n'),'sessionReady');assert.match(await page.locator('#loadedSessionBadge').innerText(),/synthetic-wireless-session-v8/);await page.locator('#languageButton').click();
  await page.locator('#outputFilename').fill('mobile-help-sensors');const pending=page.waitForEvent('download');await page.locator('#saveJsonButton').click();const download=await pending;assert.equal(download.suggestedFilename(),'mobile-help-sensors.json');
  const target=path.join(results,file.includes('self-extract')?'synthetic-loader.json':'synthetic-readable.json');await download.saveAs(target);const saved=JSON.parse(fs.readFileSync(target,'utf8'));assert.equal(saved.format,'browser-kitty-wireless-sensor-v8');assert.equal(saved.sensors.length,2);assert.equal(saved.samples.length,10);
  console.log('PASS synthetic session import, repeated locale switch and edited-name JSON '+file);
 }
 
+// Delayed synthetic camera permission and a canvas track let us exercise cancellation
+// without requesting any physical camera. Full-screen codes are exercised in the separate two-peer smoke.
+async function scannerLifecycle(page){
+  await page.evaluate(()=>{
+    window.BarcodeDetector=class{static async getSupportedFormats(){return ['qr_code']} async detect(){return []}};
+    window.pendingCameras=[];window.testTracks=[];
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:()=>new Promise(resolve=>{
+      window.pendingCameras.push(()=>{const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
+        const stream=canvas.captureStream(1);window.testTracks.push(stream.getVideoTracks()[0]);resolve(stream);});
+    })});
+  });
+  for(const close of ['stopSensorScanButton','backFromSensor']){
+    await page.locator('#chooseSensor').click();
+    await page.waitForFunction(()=>pendingCameras.length===1);
+    await page.locator('#'+close).click();
+    await page.evaluate(()=>pendingCameras.shift()());
+    await page.waitForFunction(()=>testTracks.at(-1).readyState==='ended');
+    assert.equal(await page.locator('#sensorScanVideo').evaluate(el=>el.srcObject),null);
+    if(close==='stopSensorScanButton')await page.locator('#backFromSensor').click();
+    assert.equal(await page.locator('#chooseSensor').isVisible(),true);
+  }
+  console.log('PASS Stop/back discard late grants and stop synthetic tracks.');
+}
+
 async function main() {
   const results = path.resolve(__dirname, '..', 'test-results', 'mobile-help');
   fs.mkdirSync(results, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
   try {
     for (const file of ['dist/index.html', 'dist/index.self-extract.html', 'wireless-sensor.html']) {
       for (const language of ['ja', 'en']) {
@@ -41,13 +65,11 @@ async function main() {
             if (await page.locator('html').getAttribute('lang') !== language) await page.locator('#languageButton').click();
             await page.locator('#languageButton').click();await page.locator('#languageButton').click();
             assert.equal(await page.locator('html').getAttribute('lang'),language,label+': repeated language toggles');
-            for(const id of ['buildVersion','builtAt','dependencyCount']){assert.equal(await page.locator('#'+id).count(),1,label+': unique metadata after toggles');assert.ok(!['','—','-'].includes((await page.locator('#'+id).textContent()).trim()),label+': populated metadata after toggles');}
-            const isLegacy = file === 'wireless-sensor.html';
-            const expectedBadge = language === 'en'
-              ? (isLegacy ? 'No signaling / STUN / TURN servers' : 'No server upload of sensor data')
-              : (isLegacy ? 'シグナリング / STUN / TURN 不使用' : '計測データのサーバー送信なし');
+            for(const id of ['buildVersion','builtAt','libraryList']){assert.equal(await page.locator('#'+id).count(),1,label+': unique metadata after toggles');assert.ok(!['','—','-'].includes((await page.locator('#'+id).textContent()).trim()),label+': populated metadata after toggles');}
+            const expectedBadge = language === 'en' ? 'No server upload of sensor data' : '計測データのサーバー送信なし';
+            assert.equal(await page.locator('.local-badge').isVisible(), width > 640, label+': desktop privacy indicator');
             assert.equal(await page.locator('[data-i18n="localBadge"]').textContent(), expectedBadge, label);
-            assert.ok(await page.locator('.local-badge').evaluate(el => {
+            if (width > 640) assert.ok(await page.locator('.local-badge').evaluate(el => {
               const box = el.getBoundingClientRect();
               const range = document.createRange();
               range.selectNodeContents(el.querySelector('[data-i18n="localBadge"]'));
@@ -57,7 +79,12 @@ async function main() {
             assert.equal(await page.locator('main #buildVersion').count(), 0, label);
             assert.equal(await page.locator('footer').isVisible(), width > 640, label);
             await prepareApp(page, width, label);
-            if (!isLegacy) {
+            assert.equal(await page.locator('header #versionBadge').count(),0,label+': no header version');
+            assert.ok(await page.locator('#brandName').evaluate(el=>el.scrollWidth <= el.clientWidth+1 || getComputedStyle(el).display==='inline'),label+': no title clipping');
+            assert.ok(await page.locator('#languageButton,#helpButton').evaluateAll(nodes=>nodes.every(el=>{
+              const r=el.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.left>=0 && r.right<=innerWidth;
+            })),label+': header target dimensions');
+            {
               // Test the actual CSS box geometry in both portrait and landscape-like scan panels.
               const guides = await page.evaluate(() => {
                 const sizes = [[300, 280], [220, 300], [380, 240]];
@@ -90,7 +117,7 @@ async function main() {
             assert.ok(await body.evaluate(el => el.lastElementChild.contains(document.querySelector('#buildVersion'))), label + ': build is final body child');
             assert.equal(await page.locator(buildSelector).count(), 1, label);
             assert.equal(await page.locator(buildSelector).isVisible(), true, label);
-            for (const id of ['buildVersion', 'builtAt', 'dependencyCount']) assert.equal(await page.locator('#' + id).count(), 1, label);
+            for (const id of ['buildVersion', 'builtAt', 'libraryList']) assert.equal(await page.locator('#' + id).count(), 1, label);
 
             if (await page.locator(buildSelector).getAttribute('open') === null) {
               const summary = page.locator(buildSelector).locator('summary');
@@ -101,7 +128,7 @@ async function main() {
               assert.match(await page.locator('#builtAt').innerText(), /\d{4}/, label + ': populated build timestamp');
             }
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-            const finalItem = page.locator('#dependencyCount');
+            const finalItem = page.locator('#libraryList');
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             console.log('GEOMETRY ' + label + ' ' + JSON.stringify({ finalBox, bodyBox, viewportHeight: height }));
             assert.ok(finalBox && bodyBox && finalBox.y >= 0 && finalBox.y + finalBox.height <= height && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');
@@ -123,12 +150,14 @@ async function main() {
             assert.equal(await page.evaluate(() => scrollY), beforeScroll, label + ': background locked');
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Escape');
+            assert.equal(await page.evaluate(()=>document.activeElement.id),'helpButton',label+': restored focus');
             await page.locator('#helpButton').click();
             await page.locator('#closeHelpButton').click();
             assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': reopen and Close');
             await page.locator('#helpButton').click();
             await page.mouse.click(2, 1);
             assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': backdrop');
+            if (file==='dist/index.html' && language==='ja' && width===360) await scannerLifecycle(page);
             if(file!=='wireless-sensor.html' && language==='ja' && width===360) await smoke(page,results,file);
             assert.deepEqual(errors, [], label + ': console errors');
             assert.deepEqual(requests, [], label + ': external runtime requests');

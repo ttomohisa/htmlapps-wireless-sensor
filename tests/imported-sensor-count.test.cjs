@@ -55,7 +55,7 @@ function harness(language = 'en') {
     // Unrelated live panels and synchronization are deliberately not executed.
     renderSensorLegend() {}, renderSensorLayoutPanel() {}, updateSelectedPeerUi() {},
     renderExperimentPresetUi() {}, updateMeasurementModeUi() {}, updateDisplayModeUi() {},
-    renderImpactPanel() {}, updateSensorResourceUi() {}, runSyncBurst() {}
+    renderImpactPanel() {}, updateSensorResourceUi() {}, renderMarkerComparison() {}, runSyncBurst() {}
   };
   vm.createContext(ctx);
   const translationStart = source.indexOf('      const translations={');

@@ -24,7 +24,7 @@ function harness(){
     recording:false,recordingStartedEpochMs:1700000000000,recordingStartedAt:0,recordSamples:[],recordEvents:[],recordMarkers:[],markerSeq:0,recordingTimer:0,
     recordSessionSensors:new Map(),receiverPeers:new Map(),sensorLayoutSlots:{},loadedSessionMeta:null,lastPostAnalysis:null,selectedAnalysisEventGroupId:'',sensorLayoutRenderSignature:'',
     pendingReceiverPeerId:'',selectedReceiverPeerId:'',document:{activeElement:null},
-    $:key=>{if(!dom.has(key))dom.set(key,{hidden:true,value:key==='#outputFilename'?'edited-position-test':'',textContent:'',scrollIntoView(){},querySelectorAll(){return []},classList:{add(){},remove(){}}});return dom.get(key)},
+    $:key=>{if(!dom.has(key))dom.set(key,{hidden:true,value:key==='#outputFilename'?'edited-position-test':'',textContent:'',setAttribute(name,value){this[name]=value},scrollIntoView(){},querySelectorAll(){return []},classList:{add(){},remove(){}}});return dom.get(key)},
     t:key=>key,formatText:(key,data)=>`${key}: ${Object.entries(data).map(([k,v])=>`${k}=${v}`).join(', ')}`,
     peerName:peer=>peer.customName||`Sensor ${peer.number}`,writeStorage:(key,value)=>writes.push({key,value}),readStorage:key=>writes.findLast(write=>write.key===key)?.value??null,
     toast:(message,options)=>notices.push({message,options}),renderSensorRoster(){},renderSensorLayoutPanel(){},updateSelectedPeerUi(){},renderPostAnalysis(){},updateRecordingDuration(){},updateRecordExportButtons(){},renderExperimentPresetUi(){},updateMeasurementModeUi(){},setRole(){},setTimeout(){},clearTimeout(){},setInterval(){return 1},clearInterval(){},

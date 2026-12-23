@@ -6,7 +6,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const { gzipSync, gunzipSync } = require('node:zlib');
 const root = path.join(__dirname, '..');
 function decodeHtml(input) {
@@ -54,14 +53,10 @@ test('privacy badge matches the checked shield and accurate server-upload wordin
 });
 test('Help omits implementation commentary and retains user instructions', () => {
   const help = html.match(/APP:HELP:BEGIN([\s\S]*?)APP:HELP:END/)?.[1];
-  assert.match(help || '', /data-i18n="helpDialogScroll"/);
-  const translationsText = html.match(/const translations=(\{[\s\S]*?\n      \});/)?.[1];
-  assert.ok(translationsText, 'Real translation object remains available');
-  const translations = vm.runInNewContext(`(${translationsText})`);
-  assert.doesNotMatch(translations.ja.helpDialogScroll, /背景.*スクロール/);
-  assert.match(translations.ja.helpDialogScroll, /閉じる.*Esc.*外側/);
-  assert.doesNotMatch(translations.en.helpDialogScroll, /background.*scroll/i);
-  assert.match(translations.en.helpDialogScroll, /Close.*Esc.*outside/);
+  assert.doesNotMatch(help || '', /data-i18n="helpDialogScroll"/);
+  for (const key of ['helpStep1','helpStep2','helpStep3','helpPrivacyBody','helpOffline']) {
+    assert.ok(help.includes('data-i18n="'+key+'"'), 'retain practical help: '+key);
+  }
 });
 
 test('canonical runner includes source and artifact regression checks with failure propagation and environment restoration', () => {

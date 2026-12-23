@@ -11,10 +11,10 @@ test('browser tab favicon is byte-for-byte the repository SVG',()=>{
   assert.ok(href,'embedded SVG favicon exists');
   assert.equal(decodeURIComponent(href.slice('data:image/svg+xml,'.length)),icon);
 });
-test('header uses the canonical favicon geometry and a Presentation Remote-style version pill and shield',()=>{
+test('header uses the canonical favicon geometry and no header version badge and the P2P privacy shield',()=>{
   const squash=text=>text.replace(/\s+/g,' ').trim();
   assert.ok(squash(source).includes(squash(icon)),'header brand is the full favicon artwork');
-  assert.match(source,/\.version-badge\s*\{[^}]*border-radius:999px/);
+  assert.doesNotMatch(source.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0],/version/i);
   assert.match(source,/data-i18n="localBadge">計測データのサーバー送信なし/);
   assert.match(source,/m9 12 2 2 4-5/);
 });

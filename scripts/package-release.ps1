@@ -1,4 +1,4 @@
-# Package verified v1.0.3 standalone builds for a GitHub Release.
+# Package verified standalone builds for a GitHub Release.
 # This script does not create or move Git tags or releases.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -6,7 +6,9 @@ $Root = Split-Path -Parent $PSScriptRoot
 Push-Location $Root
 try {
   $Config = Get-Content -Raw -Encoding UTF8 'app.config.json' | ConvertFrom-Json
-  if ([string]$Config.version -ne '1.0.3') { throw "Expected app version 1.0.3; found $($Config.version)" }
+  $Version = [string]$Config.version
+  if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw "Invalid stable version: $Version" }
+  $Tag = "v$Version"
   foreach ($required in @(
     'dist/index.html',
     'dist/index.self-extract.html',
@@ -22,22 +24,22 @@ try {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing release input: $required" }
   }
   $ReadableHtml = Get-Content -Raw -Encoding UTF8 'dist/index.html'
-  if (-not $ReadableHtml.Contains('"version":"1.0.3"')) {
-    throw 'Built HTML does not embed app version 1.0.3.'
+  if (-not $ReadableHtml.Contains(('"version":"' + $Version + '"'))) {
+    throw "Built HTML does not embed app version $Version."
   }
   $Manifest = Get-Content -Raw -Encoding UTF8 'dist/dependency-manifest.json' | ConvertFrom-Json
-  if ([string]$Manifest.app.version -ne '1.0.3') {
-    throw 'Dependency manifest version does not match 1.0.3.'
+  if ([string]$Manifest.app.version -ne $Version) {
+    throw "Dependency manifest version does not match $Version."
   }
 
   $Output = Join-Path $Root 'release-out'
-  $Staging = Join-Path $Output 'package-v1.0.3'
+  $Staging = Join-Path $Output "package-$Tag"
   if (Test-Path -LiteralPath $Staging) { Remove-Item -LiteralPath $Staging -Recurse -Force }
   New-Item -ItemType Directory -Force -Path $Output, $Staging, (Join-Path $Staging 'assets') | Out-Null
 
-  $Readable = Join-Path $Output 'htmlapps-wireless-sensor-v1.0.3.html'
-  $SelfExtract = Join-Path $Output 'htmlapps-wireless-sensor-v1.0.3.self-extract.html'
-  $Archive = Join-Path $Output 'htmlapps-wireless-sensor-v1.0.3.zip'
+  $Readable = Join-Path $Output "htmlapps-wireless-sensor-$Tag.html"
+  $SelfExtract = Join-Path $Output "htmlapps-wireless-sensor-$Tag.self-extract.html"
+  $Archive = Join-Path $Output "htmlapps-wireless-sensor-$Tag.zip"
   $ChecksumFile = Join-Path $Output 'SHA256SUMS.txt'
 
   Copy-Item -LiteralPath 'dist/index.html' -Destination $Readable
@@ -67,7 +69,30 @@ try {
     Copy-Item -LiteralPath $Screenshot.FullName -Destination (Join-Path $Staging 'assets')
   }
   if (Test-Path -LiteralPath $Archive) { Remove-Item -LiteralPath $Archive -Force }
-  Compress-Archive -Path (Join-Path $Staging '*') -DestinationPath $Archive -CompressionLevel Optimal
+  # A retry that downloads the same Pages artifact must produce the exact
+  # same ZIP even when checkout/extraction gave its files different mtimes.
+  Add-Type -AssemblyName System.IO.Compression
+  $EntryTime = [DateTimeOffset]::Parse([string]$Manifest.generatedAtUtc, [Globalization.CultureInfo]::InvariantCulture).ToUniversalTime()
+  $Prefix = $Staging.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+  $EntryNames = [string[]]@(Get-ChildItem -LiteralPath $Staging -Recurse -File | ForEach-Object {
+    $_.FullName.Substring($Prefix.Length).Replace([IO.Path]::DirectorySeparatorChar, [char]'/')
+  })
+  [Array]::Sort($EntryNames, [StringComparer]::Ordinal)
+  $ZipFile = [IO.File]::Open($Archive, [IO.FileMode]::CreateNew)
+  try {
+    $Zip = New-Object IO.Compression.ZipArchive($ZipFile, [IO.Compression.ZipArchiveMode]::Create, $true)
+    try {
+      foreach ($EntryName in $EntryNames) {
+        $Entry = $Zip.CreateEntry($EntryName, [IO.Compression.CompressionLevel]::Optimal)
+        $Entry.LastWriteTime = $EntryTime
+        $Destination = $Entry.Open()
+        try {
+          $Source = [IO.File]::OpenRead((Join-Path $Staging $EntryName))
+          try { $Source.CopyTo($Destination) } finally { $Source.Dispose() }
+        } finally { $Destination.Dispose() }
+      }
+    } finally { $Zip.Dispose() }
+  } finally { $ZipFile.Dispose() }
 
   function Get-Sha256FileHex([string]$Path) {
     $Sha = [System.Security.Cryptography.SHA256]::Create()
@@ -90,7 +115,7 @@ try {
   foreach ($Asset in @($Assets + $ChecksumFile)) {
     if ((Get-Item -LiteralPath $Asset).Length -le 0) { throw "Empty release asset: $Asset" }
   }
-  $expanded = Join-Path $Output 'verify-v1.0.3'
+  $expanded = Join-Path $Output "verify-$Tag"
   if (Test-Path -LiteralPath $expanded) { Remove-Item -LiteralPath $expanded -Recurse -Force }
   Expand-Archive -LiteralPath $Archive -DestinationPath $expanded
   foreach ($name in @('index.html','index.self-extract.html','dependency-manifest.json','self-extract-manifest.json','README.md','README.ja.md','LICENSE','assets/screenshot.png')) {
@@ -98,7 +123,7 @@ try {
   }
   Remove-Item -LiteralPath $expanded -Recurse -Force
   Remove-Item -LiteralPath $Staging -Recurse -Force
-  Write-Host '[OK] v1.0.3 release package: 2 HTML files, ZIP, and SHA256SUMS.txt.'
+  Write-Host "[OK] $Tag release package: 2 HTML files, ZIP, and SHA256SUMS.txt."
 } finally {
   Pop-Location
 }
