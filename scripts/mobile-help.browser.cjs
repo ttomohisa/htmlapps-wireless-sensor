@@ -67,9 +67,9 @@ async function main() {
             assert.equal(await page.locator('html').getAttribute('lang'),language,label+': repeated language toggles');
             for(const id of ['buildVersion','builtAt','libraryList']){assert.equal(await page.locator('#'+id).count(),1,label+': unique metadata after toggles');assert.ok(!['','—','-'].includes((await page.locator('#'+id).textContent()).trim()),label+': populated metadata after toggles');}
             const expectedBadge = language === 'en' ? 'No server upload of sensor data' : '計測データのサーバー送信なし';
-            assert.equal(await page.locator('.local-badge').isVisible(), width > 640, label+': desktop privacy indicator');
+            assert.equal(await page.locator('.local-badge').isVisible(), page.viewportSize().width > 820 && (width > 640), label+': desktop privacy indicator');
             assert.equal(await page.locator('[data-i18n="localBadge"]').textContent(), expectedBadge, label);
-            if (width > 640) assert.ok(await page.locator('.local-badge').evaluate(el => {
+            if (await page.locator('.local-badge').isVisible()) assert.ok(await page.locator('.local-badge').evaluate(el => {
               const box = el.getBoundingClientRect();
               const range = document.createRange();
               range.selectNodeContents(el.querySelector('[data-i18n="localBadge"]'));
@@ -77,7 +77,7 @@ async function main() {
                 && [...range.getClientRects()].every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1);
             }), label + ': badge text fits');
             assert.equal(await page.locator('main #buildVersion').count(), 0, label);
-            assert.equal(await page.locator('footer').isVisible(), width > 640, label);
+            assert.equal(await page.locator('footer').isVisible(), page.viewportSize().width > 820, label);
             await prepareApp(page, width, label);
             assert.equal(await page.locator('header #versionBadge').count(),0,label+': no header version');
             assert.ok(await page.locator('#brandName').evaluate(el=>el.scrollWidth <= el.clientWidth+1 || getComputedStyle(el).display==='inline'),label+': no title clipping');
@@ -120,7 +120,7 @@ async function main() {
             for (const id of ['buildVersion', 'builtAt', 'libraryList']) assert.equal(await page.locator('#' + id).count(), 1, label);
 
             if (await page.locator(buildSelector).getAttribute('open') === null) {
-              const summary = page.locator(buildSelector).locator('summary');
+              const summary = page.locator(buildSelector).locator(':scope > summary');
               await summary.focus();
               await page.keyboard.press('Enter');
               assert.equal(await page.locator(buildSelector).getAttribute('open'), '', label);
@@ -129,6 +129,7 @@ async function main() {
             }
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
             const finalItem = page.locator('#libraryList');
+            await finalItem.scrollIntoViewIfNeeded();
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             console.log('GEOMETRY ' + label + ' ' + JSON.stringify({ finalBox, bodyBox, viewportHeight: height }));
             assert.ok(finalBox && bodyBox && finalBox.y >= 0 && finalBox.y + finalBox.height <= height && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+- Include the original Apache 2.0 license for the bundled jsQR decoder.
+
 ## 1.1.0 - 2026-12-23
 
 - Compare marked intervals within one recording. For each sensor, compare RMS and peak vibration (m/s²) and valid sample count for, e.g., low and high speed. The intervals use the existing markers; no raw data or export format changes.

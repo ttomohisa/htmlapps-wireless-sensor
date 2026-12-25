@@ -5,7 +5,7 @@ test('existing metadata block is unique and the final Help scroll-body child',()
  const help=html.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)[1];
  const start=help.search(/<div class="dialog-body"[^>]*>/);let depth=0,end=-1;
  for(const m of help.slice(start).matchAll(/<div\b[^>]*>|<\/div>/g)){depth+=m[0].startsWith('</')?-1:1;if(depth===0){end=start+m.index;break;}}
- assert.ok(end>start);const body=help.slice(start,end);assert.match(body,/<details class="build-details">[\s\S]*?<summary>[\s\S]*?data-i18n="buildInfo"[\s\S]*?<dl class="about-list">[\s\S]*?id="buildVersion"[\s\S]*?MIT License[\s\S]*?id="builtAt"[\s\S]*?id="libraryList"[\s\S]*?<\/details>\s*$/);
+ assert.ok(end>start);const body=help.slice(start,end);assert.match(body,/<details data-bk-about class="build-details">[\s\S]*?<summary>[\s\S]*?data-i18n="buildInfo"[\s\S]*?<dl class="about-list">[\s\S]*?id="buildVersion"[\s\S]*?MIT License[\s\S]*?id="builtAt"[\s\S]*?id="libraryList"[\s\S]*?<\/details>\s*$/);
  for(const id of ["buildVersion", "builtAt", "libraryList"])assert.equal((html.match(new RegExp(`id="${id}"`,'g'))||[]).length,1);
 });
 test('only the informational page footer is hidden at the existing mobile breakpoint',()=>{
